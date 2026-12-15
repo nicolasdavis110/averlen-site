@@ -7,6 +7,7 @@
     <meta name="robots" content="noindex, nofollow">
     <meta name="theme-color" content="#5FAF87">
     <title>Your Averlen invitation</title>
+    <link rel="icon" type="image/svg+xml" href="/assets/averlen-mark.svg">
     <link rel="icon" type="image/png" href="/averlen-logo.png">
     <link rel="apple-touch-icon" href="/averlen-logo.png">
     <style>
@@ -143,7 +144,7 @@
 <body>
     <main class="shell">
         <a class="brand" href="https://averlen.app" aria-label="Averlen home">
-            <img src="/averlen-logo.png" alt="">
+            <img src="/assets/averlen-mark.svg" alt="">
             <span>Averlen</span>
         </a>
 
@@ -206,8 +207,8 @@
             const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent)
                 || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
             if (!isIOS) {
-                title.textContent = "Open this on your iPhone";
-                message.textContent = "Averlen is an iPhone app. Open your invitation email on your iPhone and tap the button there.";
+                title.textContent = "Open this on your iPhone or iPad";
+                message.textContent = "Averlen is an iPhone and iPad app. Open your invitation email on your iPhone or iPad and tap the button there.";
                 openButton.classList.add("hidden");
                 nextStep.classList.add("hidden");
             }
