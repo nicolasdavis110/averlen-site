@@ -1,0 +1,61 @@
+name: Site checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  site-integrity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Check domain, account links and local HTML assets
+        run: |
+          python3 -I - <<'PY'
+          import json
+          from html.parser import HTMLParser
+          from pathlib import Path
+          from urllib.parse import unquote, urlsplit
+
+          root = Path.cwd()
+          if Path("CNAME").read_text().strip() != "averlen.app":
+              raise SystemExit("Unexpected publishing domain")
+          for path in [".nojekyll", "auth/index.html", "invite/index.html", "plaid/index.html", "index.html", "privacy.html", "terms.html", "support.html"]:
+              if not Path(path).is_file() or (path.endswith(".html") and not Path(path).stat().st_size):
+                  raise SystemExit(f"Required file missing or empty: {path}")
+
+          association = json.loads(Path(".well-known/apple-app-site-association").read_text())
+          app = "36Z9A7T75S.com.nicolasdavis.candor"
+          if app not in association["webcredentials"]["apps"] or not any(
+              item.get("appID") == app and {"/invite/*", "/plaid/*"} <= set(item.get("paths", []))
+              for item in association["applinks"]["details"]
+          ):
+              raise SystemExit("Unexpected Apple account or universal link configuration")
+
+          class Links(HTMLParser):
+              def handle_starttag(self, tag, attrs):
+                  for key, value in attrs:
+                      if key not in ("href", "src") or not value:
+                          continue
+                      url = urlsplit(value)
+                      if url.scheme or url.netloc or not url.path:
+                          continue
+                      path = unquote(url.path)
+                      target = ((root if path.startswith("/") else source.parent) / path.lstrip("/")).resolve()
+                      if target.is_dir():
+                          target /= "index.html"
+                      if not target.is_relative_to(root) or not target.is_file():
+                          raise SystemExit(f"Broken local link in {source} at line {self.getpos()[0]}")
+
+          for source in root.rglob("*.html"):
+              parser = Links()
+              parser.feed(source.read_text())
+              parser.close()
+          PY
